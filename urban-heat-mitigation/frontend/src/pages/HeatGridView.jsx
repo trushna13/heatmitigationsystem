@@ -11,7 +11,7 @@ import ServerWakingNotice from '../components/ServerWakingNotice';
 import ValidationBadge from '../components/ValidationBadge';
 import './MapView.css';
 
-// Reliable MapLibre Raster Styles (OSM Light & Carto Dark)
+// Reliable MapLibre Raster Styles (OSM Light & Stadia Alidade Smooth Dark - no API key required)
 const OSM_STYLE = {
   version: 8,
   sources: {
@@ -38,24 +38,22 @@ const OSM_STYLE = {
 const OSM_DARK_STYLE = {
   version: 8,
   sources: {
-    'carto-dark-tiles': {
+    'stadia-dark-tiles': {
       type: 'raster',
       tiles: [
-        'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-        'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-        'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+        'https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}.png'
       ],
       tileSize: 256,
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+      attribution: '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }
   },
   layers: [
     {
-      id: 'carto-dark-tiles-layer',
+      id: 'stadia-dark-tiles-layer',
       type: 'raster',
-      source: 'carto-dark-tiles',
+      source: 'stadia-dark-tiles',
       minzoom: 0,
-      maxzoom: 19
+      maxzoom: 20
     }
   ]
 };

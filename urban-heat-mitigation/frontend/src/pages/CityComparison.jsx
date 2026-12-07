@@ -276,7 +276,7 @@ export default function CityComparison({ cities = [], onSelectCity }) {
         w.today_max_c ?? 'N/A',
         w.today_min_c ?? 'N/A',
         w.humidity_pct ?? 'N/A',
-        w.precipitation_mm ?? '0.0',
+        w.precipitation_mm != null ? w.precipitation_mm : 'N/A',
         w.today_precipitation_sum_mm ?? 'N/A',
         w.wind_speed_kmh ?? 'N/A',
         `"${w.weather_description || 'N/A'}"`,
@@ -324,8 +324,8 @@ export default function CityComparison({ cities = [], onSelectCity }) {
         minTemp: w.today_min_c != null ? Number(w.today_min_c) : null,
         apparentTemp: w.apparent_temp_c != null ? Number(w.apparent_temp_c) : null,
         humidity: w.humidity_pct != null ? Number(w.humidity_pct) : null,
-        precipitation: w.precipitation_mm != null ? Number(w.precipitation_mm) : 0,
-        precipSum: w.today_precipitation_sum_mm != null ? Number(w.today_precipitation_sum_mm) : 0,
+        precipitation: w.precipitation_mm != null ? Number(w.precipitation_mm) : null,
+        precipSum: w.today_precipitation_sum_mm != null ? Number(w.today_precipitation_sum_mm) : null,
         windSpeed: w.wind_speed_kmh != null ? Number(w.wind_speed_kmh) : null,
         condition: w.weather_description || 'N/A',
         obsTime: w.observation_time || 'Recent',
@@ -834,10 +834,10 @@ export default function CityComparison({ cities = [], onSelectCity }) {
                         {weatherMetric === 'precipitation' && (
                           <>
                             <div className="primary-metric-val">
-                              {w.precipitation_mm != null ? `${w.precipitation_mm} mm` : '0.0 mm'}
+                              {w.precipitation_mm != null ? `${w.precipitation_mm} mm` : 'N/A'}
                             </div>
                             <div className="secondary-metric-details">
-                              <span>Today's Total: {w.today_precipitation_sum_mm != null ? `${w.today_precipitation_sum_mm} mm` : '0.0 mm'}</span>
+                              <span>Today's Total: {w.today_precipitation_sum_mm != null ? `${w.today_precipitation_sum_mm} mm` : 'N/A'}</span>
                             </div>
                           </>
                         )}
@@ -926,11 +926,11 @@ export default function CityComparison({ cities = [], onSelectCity }) {
                           borderRadius: '8px',
                           boxShadow: 'var(--shadow-lg)',
                         }}
-                        formatter={(val, name) => [`${val} mm`, name]}
+                        formatter={(val, name) => [val != null ? `${val} mm` : 'N/A', name]}
                       />
                       <Legend wrapperStyle={{ paddingTop: 10 }} />
-                      <Bar dataKey="precipitation" name="Current Precipitation (mm)" fill="#0284c7" radius={[4, 4, 0, 0]} barSize={groupedBarSize} />
-                      <Bar dataKey="precipSum" name="Today's Total Sum (mm)" fill="#6366f1" radius={[4, 4, 0, 0]} barSize={groupedBarSize} />
+                      <Bar dataKey="precipitation" name="Current-interval Precipitation (mm)" fill="#0284c7" radius={[4, 4, 0, 0]} barSize={groupedBarSize} />
+                      <Bar dataKey="precipSum" name="Today's Daily Total (mm)" fill="#7c3aed" radius={[4, 4, 0, 0]} barSize={groupedBarSize} />
                     </BarChart>
                   ) : (
                     <BarChart data={weatherChartData} margin={{ top: 20, right: 30, left: 10, bottom: isLargeCitySet ? 50 : 20 }}>

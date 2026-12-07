@@ -123,11 +123,17 @@ def get_city_weather(city_id: str, force_refresh: bool = False) -> Dict[str, Any
         daily_precip = daily.get("precipitation_sum", [])
         daily_times = daily.get("time", [])
 
-        # Strict local calendar date match for today's forecast max and min
+        # Strict local calendar date match for today's daily max, min, and precip sum.
+        # Open-Meteo returns obs_time in local timezone (Asia/Kolkata) when timezone param is set.
+        # daily.time[] entries are also local-date strings (YYYY-MM-DD) in the same timezone.
         target_date = obs_time.split("T")[0] if obs_time else None
         idx = 0
         if target_date and target_date in daily_times:
             idx = daily_times.index(target_date)
+        elif target_date and daily_times:
+            # Fallback: find the nearest date in daily_times that is <= target_date
+            past_dates = [d for d in daily_times if d <= target_date]
+            idx = daily_times.index(past_dates[-1]) if past_dates else 0
 
         today_max = max_temps[idx] if idx < len(max_temps) else (max_temps[0] if max_temps else None)
         today_min = min_temps[idx] if idx < len(min_temps) else (min_temps[0] if min_temps else None)
@@ -151,7 +157,9 @@ def get_city_weather(city_id: str, force_refresh: bool = False) -> Dict[str, Any
             "today_min_c": round(today_min, 1) if today_min is not None else None,
             "is_forecast_daily": True,
             "humidity_pct": int(humidity) if humidity is not None else None,
-            "precipitation_mm": round(float(precipitation), 2) if precipitation is not None else 0.0,
+            # Return None when precipitation is absent (Open-Meteo may omit it for dry intervals).
+            # Callers must distinguish None (missing/unavailable) from 0.0 (actual zero precipitation).
+            "precipitation_mm": round(float(precipitation), 2) if precipitation is not None else None,
             "wind_speed_kmh": round(float(wind_speed), 1) if wind_speed is not None else None,
             "today_precipitation_sum_mm": round(float(today_precip_sum), 2) if today_precip_sum is not None else None,
             "precipitation_label": "Current interval precipitation (mm)",

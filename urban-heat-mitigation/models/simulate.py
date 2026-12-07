@@ -22,14 +22,26 @@ def load_model_and_data(city_id: str):
     import xgboost as xgb
     import joblib
 
+    if not MODEL_FILE.exists():
+        raise FileNotFoundError(f"Trained model file not found at: {MODEL_FILE}")
+    if not SCALER_FILE.exists():
+        raise FileNotFoundError(f"Scaler artifact not found at: {SCALER_FILE}")
+
+    features_path = city_features_file(city_id)
+    if not features_path.exists():
+        raise FileNotFoundError(f"City feature dataset not found for '{city_id}' at: {features_path}")
+
+    feature_names_file = MODEL_DIR / "feature_names.json"
+    if not feature_names_file.exists():
+        raise FileNotFoundError(f"Feature names artifact not found at: {feature_names_file}")
+
     model = xgb.XGBRegressor()
     model.load_model(str(MODEL_FILE))
 
     scaler = joblib.load(SCALER_FILE)
 
-    features_df = pd.read_parquet(city_features_file(city_id))
+    features_df = pd.read_parquet(features_path, engine="pyarrow")
 
-    feature_names_file = MODEL_DIR / "feature_names.json"
     with open(feature_names_file) as f:
         feature_names = json.load(f)
 
@@ -147,10 +159,29 @@ def simulate_scenario(city_id: str, interventions: dict[str, float],
     for intervention, intensity in interventions.items():
         modified_df = apply_intervention(modified_df, intervention, intensity, resolved_targets)
 
+    # Recompute derived features on targeted cells, consistent with pipeline/07_feature_engineering.py
+    if n_target > 0:
+        eps = 0.01
+        if "frac_vegetation" in modified_df.columns and "frac_impervious" in modified_df.columns:
+            modified_df.loc[target_mask, "veg_imperv_ratio"] = np.round(
+                modified_df.loc[target_mask, "frac_vegetation"] / (modified_df.loc[target_mask, "frac_impervious"] + eps), 4
+            )
+        if "frac_vegetation" in modified_df.columns and "park_area_frac" in modified_df.columns:
+            modified_df.loc[target_mask, "green_deficit"] = np.round(
+                np.clip(1.0 - modified_df.loc[target_mask, "frac_vegetation"] - modified_df.loc[target_mask, "park_area_frac"], 0, 1), 4
+            )
+        if "frac_vegetation" in modified_df.columns and "solar_radiation" in modified_df.columns:
+            modified_df.loc[target_mask, "cooling_potential"] = np.round(
+                (1.0 - modified_df.loc[target_mask, "frac_vegetation"]) * modified_df.loc[target_mask, "solar_radiation"], 1
+            )
+
     # Re-predict on the modified features
     X_modified = modified_df[feature_names].fillna(0)
     X_mod_scaled = scaler.transform(X_modified)
     lst_modified = model.predict(X_mod_scaled)
+
+    # Preserve exact baseline values for untargeted cells
+    lst_modified[~target_mask] = lst_original[~target_mask]
 
     delta_t = lst_modified - lst_original
     tiers_after = [classify(l, mean_lst_orig, std_lst_orig) for l in lst_modified]

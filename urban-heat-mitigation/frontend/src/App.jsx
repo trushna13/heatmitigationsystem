@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, NavLink } from 'react-router-dom';
-import { Map, Flame, BarChart2, Layers, ArrowLeftRight, ChevronDown, Sun, Moon, Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Map, Flame, BarChart2, Layers, ArrowLeftRight, Trees, ChevronDown, Sun, Moon, Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import './App.css';
 import { API_BASE } from './api';
 import { useTheme } from './ThemeContext';
@@ -12,6 +12,8 @@ import HeatGridView from './pages/HeatGridView';
 import DriversView from './pages/DriversView';
 import ScenarioView from './pages/ScenarioView';
 import CityComparison from './pages/CityComparison';
+import MumbaiScenarios from './pages/MumbaiScenarios';
+import MumbaiZoneDashboard from './pages/MumbaiZoneDashboard';
 
 function App() {
   const { theme, toggleTheme } = useTheme();
@@ -118,6 +120,10 @@ function App() {
             <ArrowLeftRight size={20} />
             <span>City Comparison</span>
           </NavLink>
+          <NavLink to="/mumbai-scenarios" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+            <Trees size={20} />
+            <span>Mumbai Scenarios</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">
@@ -165,6 +171,8 @@ function App() {
             <Route path="/drivers" element={<DriversView key={selectedCity} city={selectedCity} cityInfo={activeCity} />} />
             <Route path="/scenarios" element={<ScenarioView key={selectedCity} city={selectedCity} cityInfo={activeCity} />} />
             <Route path="/compare" element={<CityComparison cities={cities} onSelectCity={setSelectedCity} />} />
+            <Route path="/mumbai-scenarios" element={<MumbaiScenarios />} />
+            <Route path="/mumbai-scenarios/zone/:zoneId" element={<MumbaiZoneDashboard />} />
           </Routes>
         )}
 

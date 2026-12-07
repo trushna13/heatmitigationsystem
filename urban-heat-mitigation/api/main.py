@@ -2,13 +2,13 @@
 FastAPI application entrypoint for the Urban Heat MVP.
 """
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 
 from pipeline.config import CITIES, DEFAULT_CITY, list_cities, city_features_file, PROCESSED_DIR
 from api.deps import get_city_id
-from api.routers import grid, hotspots, drivers, scenarios, environment, weather, comparison
+from api.routers import grid, hotspots, drivers, scenarios, environment, weather, comparison, mumbai_scenarios
 from api.schemas import OverviewResponse
 import json
 
@@ -38,6 +38,7 @@ app.include_router(scenarios.router)
 app.include_router(environment.router)
 app.include_router(weather.router)
 app.include_router(comparison.router)
+app.include_router(mumbai_scenarios.router)
 
 
 @app.get("/api/v1/cities", tags=["overview"])
@@ -59,7 +60,35 @@ async def get_overview(city_id: str = Depends(get_city_id)):
     Returns high-level KPI metrics for the city overview.
     """
     city = CITIES[city_id]
-    df = pd.read_parquet(city_features_file(city_id))
+    features_path = city_features_file(city_id)
+
+    if not features_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Feature dataset not found for city '{city_id}'. Expected at: {features_path}",
+        )
+
+    try:
+        df = pd.read_parquet(features_path, engine="pyarrow")
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to read Parquet data for city '{city_id}': {str(e)}",
+        )
+
+    required_cols = {"tier", "lst_mean", "lst_max"}
+    missing_cols = required_cols - set(df.columns)
+    if missing_cols:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Parquet dataset for city '{city_id}' is missing required columns: {sorted(missing_cols)}",
+        )
+
+    if df.empty:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Parquet dataset for city '{city_id}' contains no grid cells.",
+        )
 
     hotspot_mask = df["tier"].isin(["critical", "high"])
     hotspot_count = int(hotspot_mask.sum())

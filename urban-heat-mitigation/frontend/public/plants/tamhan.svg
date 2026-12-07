@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Lagerstroemia speciosa">
+  <rect width="100" height="100" rx="12" fill="#f8fafc"/>
+  <line x1="14" y1="88" x2="86" y2="88" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+  
+        <rect x="45" y="52" width="10" height="36" rx="3" fill="#78350f"/>
+        <ellipse cx="50" cy="38" rx="30" ry="22" fill="#158034"/>
+        <circle cx="34" cy="34" r="5" fill="#a855f7"/>
+        <circle cx="54" cy="26" r="5" fill="#a855f7"/>
+        <circle cx="66" cy="38" r="5" fill="#a855f7"/>
+        <circle cx="46" cy="44" r="4" fill="#a855f7"/>
+        
+</svg>

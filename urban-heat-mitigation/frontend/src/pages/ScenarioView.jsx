@@ -156,7 +156,13 @@ export default function ScenarioView({ city, cityInfo }) {
         if (sim) {
           return {
             ...f,
-            properties: { ...f.properties, tier: sim.tier_after, lst_mean: sim.lst_after }
+            properties: {
+              ...f.properties,
+              tier: sim.tier_after,
+              lst_mean: sim.lst_after,
+              delta_t: sim.delta_t,
+              tier_before: sim.tier_before
+            }
           };
         }
         return f;
@@ -185,6 +191,9 @@ export default function ScenarioView({ city, cityInfo }) {
     getFillColor: d => {
       const color = TIER_COLORS[d.properties.tier] || [128, 128, 128];
       return [...color, 180];
+    },
+    updateTriggers: {
+      getFillColor: [simulationResult]
     },
     transitions: { getFillColor: 1000 }
   });
@@ -276,13 +285,47 @@ export default function ScenarioView({ city, cityInfo }) {
                   <Info size={12} />
                 </button>
               </div>
-              <DeckGL key={`before-${city}`} initialViewState={initialViewState} controller={true} layers={[beforeLayer]}>
+              <DeckGL
+                key={`before-${city}`}
+                initialViewState={initialViewState}
+                controller={true}
+                layers={[beforeLayer]}
+                getTooltip={({ object }) => {
+                  if (!object) return null;
+                  const p = object.properties;
+                  return {
+                    html: `<div style="padding: 6px 10px; font-size: 12px; background: rgba(15,23,42,0.95); color: #fff; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                      <div><strong>${p.grid_id || 'Cell'}</strong></div>
+                      <div>Baseline LST: <strong>${p.lst_mean != null ? Number(p.lst_mean).toFixed(1) : '--'}°C</strong></div>
+                      <div>Tier: <span style="text-transform: capitalize;">${p.tier || '--'}</span></div>
+                    </div>`
+                  };
+                }}
+              >
                 <Map mapStyle={theme === 'light' ? MAP_STYLE_LIGHT : MAP_STYLE_DARK} />
               </DeckGL>
             </div>
             <div className="map-half">
               <div className="map-label">After</div>
-              <DeckGL key={`after-${city}`} initialViewState={initialViewState} controller={true} layers={[afterLayer]}>
+              <DeckGL
+                key={`after-${city}`}
+                initialViewState={initialViewState}
+                controller={true}
+                layers={[afterLayer]}
+                getTooltip={({ object }) => {
+                  if (!object) return null;
+                  const p = object.properties;
+                  const hasSim = p.delta_t != null;
+                  return {
+                    html: `<div style="padding: 6px 10px; font-size: 12px; background: rgba(15,23,42,0.95); color: #fff; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                      <div><strong>${p.grid_id || 'Cell'}</strong></div>
+                      <div>Simulated LST: <strong>${p.lst_mean != null ? Number(p.lst_mean).toFixed(1) : '--'}°C</strong></div>
+                      ${hasSim ? `<div>Cooling Delta: <strong style="color: #4ade80;">${p.delta_t > 0 ? '+' : ''}${Number(p.delta_t).toFixed(2)}°C</strong></div>` : ''}
+                      <div>Tier: <span style="text-transform: capitalize;">${p.tier || '--'}</span></div>
+                    </div>`
+                  };
+                }}
+              >
                 <Map mapStyle={theme === 'light' ? MAP_STYLE_LIGHT : MAP_STYLE_DARK} />
               </DeckGL>
             </div>
